@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု - Apartment Rental Manager</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Google Fonts: Noto Sans Myanmar & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans Myanmar', 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .num-font {
+            font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+            font-variant-numeric: tabular-nums;
+        }
+        /* Subtle custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Clean Print Styles for Monthly Invoice Report */
+        @media print {
+            body {
+                background-color: #ffffff !important;
+                padding-bottom: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #invoiceSection {
+                display: block !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #printableInvoiceCard {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin: 0 !important;
+                padding: 20px !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900 pb-20 md:pb-8">
+
+    <!-- ==================== SINGLE-ACCOUNT LOGIN SCREEN ==================== -->
+    <div id="loginScreen" class="min-h-screen bg-slate-50 flex items-center justify-center p-4 no-print">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 mx-auto rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+                    <i data-lucide="building-2" class="w-6 h-6"></i>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900">တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု</h1>
+                <p class="text-xs text-slate-500">စာရင်းကိုင် အကောင့်ဖြင့် ဝင်ရောက်ပါ</p>
+            </div>
+
+            <form onsubmit="handleEmailLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">အီးမေးလ် (Email)</label>
+                    <input id="loginEmailInput" type="email" required placeholder="accountant@example.com"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">စကားဝှက် (Password)</label>
+                    <input id="loginPasswordInput" type="password" required placeholder="••••••••"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <p id="loginErrorText" class="hidden text-xs text-rose-600 font-medium text-center bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+                <button id="loginSubmitBtn" type="submit"
+                    class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm shadow-indigo-200 transition cursor-pointer">
+                    အကောင့်ဝင်မည်
+                </button>
+            </form>
+
+            <div class="relative flex py-1 items-center">
+                <div class="grow border-t border-slate-200"></div>
+                <span class="shrink mx-3 text-[11px] text-slate-400">သို့မဟုတ်</span>
+                <div class="grow border-t border-slate-200"></div>
+            </div>
+
+            <button type="button" onclick="handleGoogleSignIn()"
+                class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                <i data-lucide="globe" class="w-4 h-4 text-indigo-600"></i>
+                <span>Google အကောင့်ဖြင့် ဝင်မည်</span>
+            </button>
+
+            <!-- Shown only when firebaseConfig still has placeholder values -->
+            <div id="configWarningText" class="hidden space-y-3 pt-2 border-t border-slate-100">
+                <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 text-center leading-relaxed">
+                    Script ထိပ်ရှိ <code>firebaseConfig</code> တွင် သင့် Firebase keys များ မထည့်ရသေးပါ။ အောက်ပါခလုတ်ဖြင့် Demo စမ်းသပ်ကြည့်ရှုနိုင်ပါသည်။
+                </p>
+                <button type="button" onclick="enterDemoMode()"
+                    class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition cursor-pointer">
+                    <i data-lucide="play-circle" class="w-4 h-4"></i>
+                    <span>Preview / Demo ဖြင့် ဝင်ကြည့်ရန်</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP CONTENT (Hidden until logged in) ==================== -->
+    <div id="appContent" class="hidden flex-1 flex flex-col">
+
+    <!-- ==================== FROSTED-GLASS STICKY HEADER ==================== -->
+    <header class="bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex items-center justify-between gap-3">
+                <!-- Brand & Sync Status -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200 shrink-0">
+                        <i data-lucide="building-2" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု</h1>
+                            <span id="cloudSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border bg-amber-50 text-amber-700 border-amber-200">
+                                <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                <span id="cloudSyncText">Offline/Syncing</span>
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 hidden sm:block">အခန်းစာရင်း၊ လစဉ်ငွေကောက်ခံမှုနှင့် အသုံးစရိတ်များကို လွယ်ကူစွာ စီမံပါ</p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Account + Primary Add Room CTA -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="openAccountModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+                        <i data-lucide="user-circle-2" class="w-4 h-4 text-indigo-600"></i>
+                        <span id="accountBtnLabel" class="hidden sm:inline">အကောင့်ဝင်ရန်</span>
+                    </button>
+
+                    <button onclick="openRoomModal()" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-200 transition cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>အခန်းအသစ်</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTAINER ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 sm:space-y-6">
+
+        <!-- ==================== TOP KPI DASHBOARD ==================== -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 no-print">
+            <!-- Total Rooms -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs hover:shadow-sm transition">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500">စုစုပေါင်း အခန်း</span>
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="door-open" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline gap-1.5">
+                    <p id="kpiTotalRooms" class="text-2xl sm:text-3xl font-extrabold text-slate-900 num-font">0</p>
+                    <span class="text-xs text-slate-400">ခန်း</span>
+                </div>
+            </div>
+
+            <!-- Vacant Rooms -->
+            <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 sm:p-5 shadow-xs hover:shadow-sm transition">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-emerald-700">လွတ်နေသည်</span>
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="key-round" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                    <p id="kpiVacantRooms" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 num-font">0</p>
+                    <span class="hidden sm:inline text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">အငှားတင်နိုင်</span>
+                </div>
+            </div>
+
+            <!-- Occupied Rooms -->
+            <div class="bg-white rounded-2xl border border-indigo-200/80 p-4 sm:p-5 shadow-xs hover:shadow-sm transition">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-indigo-700">ငှားထားသည်</span>
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2 flex-wrap">
+                    <p id="kpiOccupiedRooms" class="text-2xl sm:text-3xl font-extrabold text-indigo-700 num-font">0</p>
+                    <span id="kpiOccupancyRate" class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full num-font">0% ပြည့်</span>
+                </div>
+            </div>
+
+            <!-- Net Profit -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs hover:shadow-sm transition">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold text-slate-500">အသားတင် အမြတ်</span>
+                    <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <p id="kpiNetProfit" class="text-lg sm:text-2xl font-extrabold text-slate-900 num-font truncate">0 ကျပ်</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5 hidden sm:block">ရရှိငွေ - အသုံးစရိတ်</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rent Collection Progress Card -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-3.5 no-print">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                    <h2 class="text-xs sm:text-sm font-bold text-slate-800">ယခုလ ငွေကောက်ခံရရှိမှု အခြေအနေ</h2>
+                </div>
+                <span id="kpiCollectionPercent" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full num-font self-start sm:self-auto">0% ကောက်ခံပြီး</span>
+            </div>
+
+            <!-- Visual Progress Bar -->
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="kpiCollectedProgress" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs sm:text-sm">
+                <div class="flex items-center justify-between sm:justify-start sm:gap-2.5 bg-slate-50 rounded-xl px-3.5 py-2.5">
+                    <span class="text-slate-500">မျှော်မှန်းဝင်ငွေ:</span>
+                    <span id="kpiExpectedRent" class="font-bold text-slate-900 num-font">0 ကျပ်</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-start sm:gap-2.5 bg-emerald-50/70 rounded-xl px-3.5 py-2.5">
+                    <span class="text-emerald-700">ရရှိပြီးငွေ:</span>
+                    <span id="kpiCollectedRent" class="font-bold text-emerald-700 num-font">0 ကျပ်</span>
+                </div>
+                <div class="flex items-center justify-between sm:justify-start sm:gap-2.5 bg-rose-50/70 rounded-xl px-3.5 py-2.5">
+                    <span class="text-rose-700">ကောက်ခံရန်ကျန်:</span>
+                    <span id="kpiPendingRent" class="font-bold text-rose-600 num-font">0 ကျပ်</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== DESKTOP NAVIGATION TABS ==================== -->
+        <nav class="hidden md:flex bg-white rounded-2xl border border-slate-200/90 p-1.5 shadow-xs items-center gap-1.5 w-fit no-print">
+            <button id="tabRoomsBtn" onclick="switchTab('rooms')" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-xs flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                <span>အခန်းများ</span>
+            </button>
+            <button id="tabFinanceBtn" onclick="switchTab('finance')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+                <span>ငွေစာရင်း</span>
+            </button>
+            <button id="tabInvoiceBtn" onclick="switchTab('invoice')" class="px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                <span>လစဉ်ဘောင်ချာ</span>
+            </button>
+        </nav>
+
+        <!-- ==================== TAB 1: ROOMS SECTION ==================== -->
+        <section id="roomsSection" class="space-y-4 sm:space-y-5">
+            <!-- Filter Pills & Search Bar -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 md:pb-0">
+                    <button data-filter="all" onclick="setFilter('all')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <span>အားလုံး</span>
+                        <span id="countAll" class="px-1.5 py-0.5 rounded-full text-[11px] bg-white/25 num-font">0</span>
+                    </button>
+                    <button data-filter="vacant" onclick="setFilter('vacant')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <span>လွတ်နေသည်</span>
+                        <span id="countVacant" class="px-1.5 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-700 num-font">0</span>
+                    </button>
+                    <button data-filter="occupied" onclick="setFilter('occupied')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <span>ငှားထားသည်</span>
+                        <span id="countOccupied" class="px-1.5 py-0.5 rounded-full text-[11px] bg-indigo-100 text-indigo-700 num-font">0</span>
+                    </button>
+                    <button data-filter="unpaid" onclick="setFilter('unpaid')" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <span>မပေးရသေး</span>
+                        <span id="countUnpaid" class="px-1.5 py-0.5 rounded-full text-[11px] bg-rose-100 text-rose-700 num-font">0</span>
+                    </button>
+                </div>
+
+                <!-- Search Box -->
+                <div class="relative w-full md:w-72">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        id="searchInput"
+                        type="text"
+                        oninput="renderRooms()"
+                        placeholder="အခန်းနံပါတ်၊ ငှားသူအမည် ရှာရန်..."
+                        class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+                    >
+                </div>
+            </div>
+
+            <!-- Rooms Grid -->
+            <div id="roomsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+            <!-- Empty Rooms State -->
+            <div id="emptyRoomsState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                    <i data-lucide="home" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-base font-bold text-slate-800">ပြသရန် အခန်းစာရင်း မရှိသေးပါ</h3>
+                <p class="text-xs text-slate-500 max-w-md mx-auto">ရှာဖွေမှု စကားလုံး ပြောင်းလဲကြည့်ပါ သို့မဟုတ် အခန်းအသစ် ထည့်သွင်းပါ။</p>
+                <div class="pt-2">
+                    <button onclick="openRoomModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>အခန်းအသစ် ထည့်သွင်းရန်</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: FINANCE SECTION ==================== -->
+        <section id="financeSection" class="hidden space-y-5 sm:space-y-6">
+            <!-- Utility Action Bar (Reset Month, Backup, Restore) -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div class="text-xs text-slate-500 flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    <span>လစဉ်စာရင်း ပြန်စရန်နှင့် Backup သိမ်းဆည်းရန်</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openResetConfirmModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition cursor-pointer">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>လသစ်စာရင်း ပြန်စရန်</span>
+                    </button>
+                    <button onclick="exportData()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Backup ဒေါင်းလုဒ်</span>
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>Backup ပြန်တင်</span>
+                        <input id="importFileInput" type="file" accept=".json,application/json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Finance Summary Metrics -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+                    <p class="text-[11px] font-medium text-slate-500">မျှော်မှန်းဝင်ငွေ</p>
+                    <p id="finExpectedIncome" class="text-base sm:text-lg font-bold text-slate-900 mt-1 num-font">0 ကျပ်</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-xs">
+                    <p class="text-[11px] font-medium text-emerald-700">ရရှိပြီးဝင်ငွေ</p>
+                    <p id="finCollectedIncome" class="text-base sm:text-lg font-bold text-emerald-700 mt-1 num-font">0 ကျပ်</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-rose-200 p-4 shadow-xs">
+                    <p class="text-[11px] font-medium text-rose-700">ရရန်ကျန်ငွေ</p>
+                    <p id="finPendingIncome" class="text-base sm:text-lg font-bold text-rose-600 mt-1 num-font">0 ကျပ်</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-xs">
+                    <p class="text-[11px] font-medium text-amber-700">အသုံးစရိတ်</p>
+                    <p id="finTotalExpenses" class="text-base sm:text-lg font-bold text-amber-700 mt-1 num-font">0 ကျပ်</p>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-indigo-600 text-white rounded-2xl p-4 shadow-sm">
+                    <p class="text-[11px] text-indigo-100">အသားတင် လက်ကျန်</p>
+                    <p id="finNetProfit" class="text-base sm:text-lg font-bold mt-1 num-font">0 ကျပ်</p>
+                </div>
+            </div>
+
+            <!-- Two-Column Layout: Expenses & Room Rent Collection -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+                <!-- Left Column: Add Expense + Expense Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-5 h-5 text-amber-600"></i>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">အထွေထွေ အသုံးစရိတ်များ</h2>
+                        </div>
+                        <span id="expenseCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 num-font">0 ခု</span>
+                    </div>
+
+                    <!-- Add Expense Form -->
+                    <form onsubmit="handleAddExpense(event)" class="p-4 bg-slate-50 border-b border-slate-100 grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-5">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">အကြောင်းအရာ</label>
+                            <input id="expTitle" type="text" required placeholder="ဥပမာ - ရေမော်တာပြင်ခ" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">ကုန်ကျငွေ (ကျပ်)</label>
+                            <input id="expAmount" type="number" min="1" required placeholder="25000" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 num-font">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">ရက်စွဲ</label>
+                            <input id="expDate" type="date" required class="w-full px-2.5 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 num-font">
+                        </div>
+                        <div class="sm:col-span-12 flex justify-end">
+                            <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition cursor-pointer">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>အသုံးစရိတ် ထည့်ရန်</span>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Expense Table -->
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs font-semibold text-slate-500 border-b border-slate-100">
+                                <tr>
+                                    <th class="py-3 px-4">ရက်စွဲ</th>
+                                    <th class="py-3 px-4">အကြောင်းအရာ</th>
+                                    <th class="py-3 px-4 text-right">ပမာဏ</th>
+                                    <th class="py-3 px-4 text-center">ဖျက်ရန်</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expenseTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Right Column: Occupied Rooms Payment Checklist -->
+                <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden flex flex-col">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="check-square" class="w-5 h-5 text-indigo-600"></i>
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900">အခန်းလခ ပေးချေမှု အမြန်မှတ်ရန်</h2>
+                        </div>
+                        <span class="text-[11px] text-slate-500 hidden sm:inline">ခလုတ်နှိပ်၍ ပြောင်းပါ</span>
+                    </div>
+
+                    <div class="overflow-x-auto flex-1">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs font-semibold text-slate-500 border-b border-slate-100">
+                                <tr>
+                                    <th class="py-3 px-4">အခန်း</th>
+                                    <th class="py-3 px-4">ငှားရမ်းသူ</th>
+                                    <th class="py-3 px-4 text-right">လစဉ်ခ</th>
+                                    <th class="py-3 px-4 text-center">အခြေအနေ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="financeRoomTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: INVOICE / MONTHLY REPORT SECTION ==================== -->
+        <section id="invoiceSection" class="hidden space-y-5 sm:space-y-6">
+            <!-- Report Controls (Hidden when printing) -->
+            <div class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs no-print">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 flex-1">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">အစီရင်ခံစာ လ (Month)</label>
+                            <input id="invoiceMonthInput" type="month" onchange="saveInvoiceSettings(); renderInvoiceSection()" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 num-font">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">အဆောက်အဦ / တိုက်အမည်</label>
+                            <input id="invoiceBuildingInput" type="text" oninput="saveInvoiceSettings(); renderInvoiceSection()" placeholder="တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">တာဝန်ခံ / မန်နေဂျာ အမည်</label>
+                            <input id="invoiceManagerInput" type="text" oninput="saveInvoiceSettings(); renderInvoiceSection()" placeholder="အမည်ထည့်သွင်းရန်" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+
+                    <button onclick="window.print()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-200 transition cursor-pointer shrink-0">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Print / PDF ထုတ်ရန်</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Printable Invoice Card -->
+            <div id="printableInvoiceCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-10 max-w-5xl mx-auto space-y-7">
+                <!-- Invoice Header -->
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b-2 border-slate-900">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wider uppercase bg-indigo-50 text-indigo-700 mb-2">MONTHLY RENTAL STATEMENT</span>
+                        <h2 id="invBuildingDisplay" class="text-xl sm:text-2xl font-bold text-slate-900">တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-1">လစဉ် အိမ်လခ ကောက်ခံရရှိမှုနှင့် အသုံးစရိတ် ရှင်းတမ်း</p>
+                    </div>
+                    <div class="sm:text-right space-y-1 text-xs">
+                        <p class="text-slate-500">အမှတ်စဉ် (Ref): <span id="invRefNumber" class="font-bold text-slate-900 num-font">INV-2026-01</span></p>
+                        <p class="text-slate-500">စာရင်းကာလ: <span id="invReportMonthDisplay" class="font-bold text-indigo-700">2026 ခုနှစ်</span></p>
+                        <p class="text-slate-500">ထုတ်ပြန်သည့်ရက်စွဲ: <span id="invGeneratedDate" class="font-semibold text-slate-800 num-font">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Summary Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <p class="text-[11px] text-slate-500">မျှော်မှန်းဝင်ငွေ</p>
+                        <p id="invSumExpected" class="text-sm sm:text-base font-bold text-slate-900 mt-1 num-font">0 ကျပ်</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                        <p class="text-[11px] text-emerald-700">ကောက်ခံရရှိငွေ</p>
+                        <p id="invSumCollected" class="text-sm sm:text-base font-bold text-emerald-800 mt-1 num-font">0 ကျပ်</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200">
+                        <p class="text-[11px] text-rose-700">ကောက်ခံရန်ကျန်</p>
+                        <p id="invSumPending" class="text-sm sm:text-base font-bold text-rose-700 mt-1 num-font">0 ကျပ်</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200">
+                        <p class="text-[11px] text-amber-700">အသုံးစရိတ်</p>
+                        <p id="invSumExpenses" class="text-sm sm:text-base font-bold text-amber-800 mt-1 num-font">0 ကျပ်</p>
+                    </div>
+                    <div class="col-span-2 sm:col-span-1 p-3.5 rounded-xl bg-slate-900 text-white">
+                        <p class="text-[11px] text-slate-300">အသားတင်အပ်ငွေ</p>
+                        <p id="invSumNet" class="text-sm sm:text-base font-bold mt-1 num-font">0 ကျပ်</p>
+                    </div>
+                </div>
+
+                <!-- 1. Room Rental Details Table -->
+                <div class="space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">၁။ အခန်းအလိုက် ငှားရမ်းခ စာရင်းအသေးစိတ်</h3>
+                        <span id="invRoomSummaryBadge" class="text-xs font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">စုစုပေါင်း 0 ခန်း</span>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-xs sm:text-sm text-left">
+                            <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-3 text-center w-12">စဉ်</th>
+                                    <th class="py-2.5 px-3">အခန်း</th>
+                                    <th class="py-2.5 px-3">ငှားရမ်းသူအမည်</th>
+                                    <th class="py-2.5 px-3">ဖုန်းနံပါတ်</th>
+                                    <th class="py-2.5 px-3 text-center">အခြေအနေ</th>
+                                    <th class="py-2.5 px-3 text-right">တစ်လငှားခ</th>
+                                    <th class="py-2.5 px-3 text-center">ငွေပေးချေမှု</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceRoomsTableBody" class="divide-y divide-slate-200"></tbody>
+                            <tfoot class="bg-slate-50 font-bold border-t-2 border-slate-300">
+                                <tr>
+                                    <td colspan="5" class="py-3 px-3 text-right text-slate-700">အမှန်တကယ် ကောက်ခံရရှိပြီး စုစုပေါင်း:</td>
+                                    <td id="invTableCollectedTotal" class="py-3 px-3 text-right text-emerald-700 num-font whitespace-nowrap">0 ကျပ်</td>
+                                    <td></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 2. Expenses & Final Calculation -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div class="lg:col-span-7 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-900">၂။ လစဉ် အသုံးစရိတ် စာရင်း</h3>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-xs sm:text-sm text-left">
+                                <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-2 px-3 text-center w-10">စဉ်</th>
+                                        <th class="py-2 px-3">ရက်စွဲ</th>
+                                        <th class="py-2 px-3">အကြောင်းအရာ</th>
+                                        <th class="py-2 px-3 text-right">ကုန်ကျငွေ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="invoiceExpensesTableBody" class="divide-y divide-slate-200"></tbody>
+                                <tfoot class="bg-slate-50 font-bold border-t border-slate-300">
+                                    <tr>
+                                        <td colspan="3" class="py-2.5 px-3 text-right text-slate-700">စုစုပေါင်း အသုံးစရိတ်:</td>
+                                        <td id="invTableExpenseTotal" class="py-2.5 px-3 text-right text-amber-700 num-font whitespace-nowrap">0 ကျပ်</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-5 space-y-3">
+                        <h3 class="text-sm font-bold text-slate-900 border-b border-slate-200 pb-2">၃။ ငွေစာရင်း အချုပ်</h3>
+                        <div class="flex justify-between text-xs sm:text-sm">
+                            <span class="text-slate-600">ကောက်ခံရရှိပြီး အိမ်လခ:</span>
+                            <span id="invCalcCollected" class="font-semibold text-emerald-700 num-font">0 ကျပ်</span>
+                        </div>
+                        <div class="flex justify-between text-xs sm:text-sm">
+                            <span class="text-slate-600">နုတ် - စုစုပေါင်း အသုံးစရိတ်:</span>
+                            <span id="invCalcExpense" class="font-semibold text-amber-700 num-font">- 0 ကျပ်</span>
+                        </div>
+                        <div class="pt-3 border-t-2 border-slate-300 flex justify-between items-baseline">
+                            <span class="text-sm font-bold text-slate-900">အသားတင် လက်ကျန်ငွေ:</span>
+                            <span id="invCalcNetTotal" class="text-lg font-extrabold text-indigo-700 num-font">0 ကျပ်</span>
+                        </div>
+                        <div class="pt-2 text-[11px] text-rose-600 flex justify-between">
+                            <span>မှတ်ချက် - မရသေးသော အိမ်လခကျန်:</span>
+                            <span id="invCalcUnpaidNote" class="font-semibold num-font">0 ကျပ်</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Signature Footer -->
+                <div class="pt-10 mt-6 border-t border-slate-200 grid grid-cols-2 gap-8 text-center text-xs">
+                    <div class="space-y-8">
+                        <p class="text-slate-500">စာရင်းပြုစုသူ / တာဝန်ခံ</p>
+                        <div>
+                            <div class="w-36 sm:w-44 border-b border-slate-400 mx-auto mb-1.5"></div>
+                            <p id="invManagerSignName" class="font-bold text-slate-800">တာဝန်ခံ / မန်နေဂျာ</p>
+                        </div>
+                    </div>
+                    <div class="space-y-8">
+                        <p class="text-slate-500">စစ်ဆေးအတည်ပြုသူ / ပိုင်ရှင်</p>
+                        <div>
+                            <div class="w-36 sm:w-44 border-b border-slate-400 mx-auto mb-1.5"></div>
+                            <p class="font-bold text-slate-800">အိမ်ရှင် / ပိုင်ရှင်</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== THUMB-FRIENDLY MOBILE BOTTOM NAVIGATION ==================== -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around no-print">
+        <button id="mobTabRoomsBtn" onclick="switchTab('rooms')" class="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-indigo-600 bg-indigo-50/70 transition cursor-pointer">
+            <i data-lucide="layout-grid" class="w-5 h-5"></i>
+            <span class="text-[11px] font-semibold">အခန်းများ</span>
+        </button>
+        <button id="mobTabFinanceBtn" onclick="switchTab('finance')" class="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-700 transition cursor-pointer">
+            <i data-lucide="receipt" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">ငွေစာရင်း</span>
+        </button>
+        <button id="mobTabInvoiceBtn" onclick="switchTab('invoice')" class="flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-700 transition cursor-pointer">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+            <span class="text-[11px] font-medium">လစဉ်ဘောင်ချာ</span>
+        </button>
+    </nav>
+
+    </div> <!-- End #appContent -->
+
+    <!-- ==================== MODAL 1: ADD / EDIT ROOM ==================== -->
+    <div id="roomModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden my-auto max-h-[90vh] flex flex-col">
+            <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 id="modalTitle" class="text-base font-bold text-slate-900">အခန်းအသစ် ထည့်သွင်းရန်</h3>
+                <button onclick="closeRoomModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="roomForm" onsubmit="handleSaveRoom(event)" class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <input type="hidden" id="roomId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">အခန်းနံပါတ် / အမည် *</label>
+                        <input id="roomNumber" type="text" required placeholder="ဥပမာ - အခန်း (၁၀၁)" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">အထပ် (Floor)</label>
+                        <input id="roomFloor" type="text" placeholder="ဥပမာ - ပထမထပ်" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">တစ်လငှားရမ်းခ (ကျပ်) *</label>
+                        <input id="roomRent" type="number" min="0" required placeholder="250000" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 num-font">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">အခန်းအခြေအနေ</label>
+                        <select id="roomStatus" onchange="toggleTenantFields()" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="vacant">လွတ်နေသည် (Vacant)</option>
+                            <option value="occupied">ငှားထားသည် (Occupied)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tenant Details (Shown when Occupied) -->
+                <div id="tenantFieldsContainer" class="hidden space-y-4 p-4 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">ငှားရမ်းသူ အမည် *</label>
+                            <input id="tenantName" type="text" placeholder="ဦးအောင်အောင်" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">ဖုန်းနံပါတ်</label>
+                            <input id="tenantPhone" type="tel" placeholder="09-xxxxxxxxx" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 num-font">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">စတင်ငှားရမ်းသည့်ရက်</label>
+                            <input id="moveInDate" type="date" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 num-font">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">ယခုလ ငွေပေးချေမှု</label>
+                            <select id="paymentStatus" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="unpaid">မပေးရသေး (Unpaid)</option>
+                                <option value="paid">ပေးချေပြီး (Paid)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">မှတ်စု (Notes)</label>
+                    <textarea id="roomNotes" rows="2" placeholder="မီတာနံပါတ် သို့မဟုတ် အခြားမှတ်စုများ..." class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeRoomModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">မလုပ်တော့ပါ</button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm cursor-pointer">သိမ်းဆည်းမည်</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 2: CLOUD ACCOUNT & AUTH ==================== -->
+    <div id="accountModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden my-auto">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-indigo-600"></i>
+                    <h3 class="text-base font-bold text-slate-900">Cloud အကောင့် ချိတ်ဆက်မှု</h3>
+                </div>
+                <button onclick="closeAccountModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Current User Banner -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 break-all">
+                    <p id="currentUserInfoText" class="font-medium">လက်ရှိအကောင့်: မချိတ်ဆက်ရသေးပါ</p>
+                </div>
+
+                <!-- Signed-In Actions -->
+                <div id="signedInAccountActions" class="hidden space-y-3">
+                    <p class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                        သင့်အချက်အလက်များကို Cloud နှင့် ချိတ်ဆက်သိမ်းဆည်းထားပြီး မည်သည့်ဖုန်း/ကွန်ပျူတာမှမဆို ပြန်လည်ကြည့်ရှုနိုင်ပါသည်။
+                    </p>
+                    <button onclick="handleSignOutAccount()" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer flex items-center justify-center gap-2">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>အကောင့်မှ ထွက်မည် (Sign Out)</span>
+                    </button>
+                </div>
+
+                <!-- Guest Upgrade / Login Section -->
+                <div id="guestAccountUpgradeSection" class="space-y-4">
+                    <p id="demoHintBanner" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed">
+                        လက်ရှိတွင် <strong>Demo Mode (Local)</strong> ဖြင့် အလုပ်လုပ်နေပါသည်။ Script ထိပ်ရှိ <code>firebaseConfig</code> တွင် သင့် Firebase keys များ ထည့်ပါက Cloud Sync အသုံးပြုနိုင်ပါမည်။
+                    </p>
+
+                    <button onclick="handleGoogleSignIn()" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 shadow-xs transition cursor-pointer flex items-center justify-center gap-2">
+                        <i data-lucide="globe" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Google အကောင့်ဖြင့် ဆက်လက်ရန်</span>
+                    </button>
+
+                    <div class="relative flex py-1 items-center">
+    <!-- ==================== MODAL 2: SIMPLE ACCOUNT & SIGN OUT ==================== -->
+    <div id="accountModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden my-auto">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="cloud" class="w-5 h-5 text-indigo-600"></i>
+                    <h3 class="text-base font-bold text-slate-900">စာရင်းကိုင် အကောင့်</h3>
+                </div>
+                <button onclick="closeAccountModal()" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Current User Banner -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 break-all">
+                    <p id="currentUserInfoText" class="font-medium">လက်ရှိအကောင့်: မဝင်ရသေးပါ</p>
+                </div>
+
+                <!-- Signed-In Actions -->
+                <div id="signedInAccountActions" class="space-y-3">
+                    <p id="accountStatusDesc" class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 leading-relaxed">
+                        သင့်အချက်အလက်များကို Cloud နှင့် ချိတ်ဆက်သိမ်းဆည်းထားပြီး မည်သည့်ဖုန်း/ကွန်ပျူတာမှမဆို ပြန်လည်ကြည့်ရှုနိုင်ပါသည်။
+                    </p>
+                    <button onclick="handleSignOutAccount()" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer flex items-center justify-center gap-2">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>အကောင့်မှ ထွက်မည် (Sign Out)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 3: CONFIRMATION DIALOG ==================== -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-sm p-6 space-y-4">
+            <div class="flex items-start gap-3">
+                <div id="confirmIconBox" class="p-2.5 bg-amber-100 text-amber-600 rounded-full shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 id="confirmTitle" class="text-base font-bold text-slate-900">အတည်ပြုပါ</h3>
+                    <p id="confirmMessage" class="text-xs text-slate-600 mt-1 leading-relaxed">သေချာပါသလား?</p>
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">မလုပ်တော့ပါ</button>
+                <button id="confirmActionBtn" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">အတည်ပြုသည်</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-medium max-w-xs sm:max-w-md">
+            <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+            <span id="toastMessage">လုပ်ဆောင်ချက် အောင်မြင်ပါသည်</span>
+        </div>
+    </div>
+
+    <!-- ==================== FIREBASE + APP LOGIC ==================== -->
+    <script type="module">
+        // =====================================================================
+        //  1) PASTE YOUR FIREBASE PROJECT KEYS HERE
+        //     Firebase Console → Project settings → General → Your apps → Web app
+        // =====================================================================
+        const firebaseConfig = {
+            apiKey: "PASTE_YOUR_API_KEY",
+            authDomain: "PASTE_YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "PASTE_YOUR_PROJECT_ID",
+            storageBucket: "PASTE_YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+            appId: "PASTE_YOUR_APP_ID"
+        };
+        // =====================================================================
+
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth, onAuthStateChanged, GoogleAuthProvider,
+            signInWithPopup, signInWithEmailAndPassword, signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+            doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- FIREBASE INITIALIZATION (with offline persistence & local demo fallback) ---
+        const configMissing = !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE_');
+        let app = null, auth = null, db = null;
+
+        if (!configMissing) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+            });
+        }
+
+        const userCol = (name) => collection(db, 'users', currentUser.uid, name);
+        const userDoc = (name, id) => doc(db, 'users', currentUser.uid, name, id);
+
+        // --- STATE MANAGEMENT ---
+        let currentUser = null;
+        let unsubscribeRooms = null;
+        let unsubscribeExpenses = null;
+        let unsubscribeSettings = null;
+        let isDemoMode = false;
+
+        let rooms = [];
+        let expenses = [];
+        let invoiceSettings = {
+            reportMonth: new Date().toISOString().slice(0, 7),
+            buildingName: 'တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု',
+            managerName: ''
+        };
+        let currentFilter = 'all';
+        let confirmCallback = null;
+
+        // --- LOCAL DEMO STORAGE (used automatically until firebaseConfig keys are pasted) ---
+        const DEMO_STORAGE_KEY = 'burmese_apt_demo_v1';
+        function loadDemoData() {
+            try {
+                const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    rooms = Array.isArray(parsed.rooms) ? parsed.rooms : [];
+                    expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+                    if (parsed.invoiceSettings) invoiceSettings = { ...invoiceSettings, ...parsed.invoiceSettings };
+                    return;
+                }
+            } catch (e) { console.warn(e); }
+
+            const today = new Date().toISOString().split('T')[0];
+            rooms = [
+                {
+                    id: 'r_demo_1', roomNumber: 'အခန်း (၁၀၁)', floor: 'ပထမထပ်', rent: 250000,
+                    status: 'occupied', tenantName: 'ဦးကျော်ဇင်', tenantPhone: '09-421005511',
+                    moveInDate: '2025-11-01', paymentStatus: 'paid', notes: 'မီတာအမှတ် M-101', createdAt: 1
+                },
+                {
+                    id: 'r_demo_2', roomNumber: 'အခန်း (၁၀၂)', floor: 'ပထမထပ်', rent: 250000,
+                    status: 'occupied', tenantName: 'ဒေါ်သီတာအေး', tenantPhone: '09-798812340',
+                    moveInDate: '2026-01-15', paymentStatus: 'unpaid', notes: 'လကုန်ရက် ငွေရှင်းမည်', createdAt: 2
+                },
+                {
+                    id: 'r_demo_3', roomNumber: 'အခန်း (၂၀၁)', floor: 'ဒုတိယထပ်', rent: 220000,
+                    status: 'vacant', tenantName: '', tenantPhone: '',
+                    moveInDate: '', paymentStatus: 'unpaid', notes: 'ဆေးသုတ်ပြီး အသင့်နေနိုင်', createdAt: 3
+                },
+                {
+                    id: 'r_demo_4', roomNumber: 'အခန်း (၂၀၂)', floor: 'ဒုတိယထပ်', rent: 220000,
+                    status: 'occupied', tenantName: 'ကိုမင်းခန့်', tenantPhone: '09-250112233',
+                    moveInDate: '2025-08-01', paymentStatus: 'paid', notes: '', createdAt: 4
+                }
+            ];
+            expenses = [
+                { id: 'e_demo_1', title: 'လှေကားမီးနှင့် ရေမော်တာ မီတာခ', amount: 35000, category: 'general', date: today, createdAt: 2 },
+                { id: 'e_demo_2', title: 'အမှိုက်သိမ်းခနှင့် သန့်ရှင်းရေး', amount: 15000, category: 'general', date: today, createdAt: 1 }
+            ];
+            saveDemoData();
+        }
+        function saveDemoData() {
+            if (!configMissing) return;
+            try {
+                localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify({ rooms, expenses, invoiceSettings }));
+            } catch (e) { console.warn(e); }
+            renderAll();
+        }
+
+        // --- FIRESTORE <-> UI DATA MAPPING ---
+        function roomToDoc(r) {
+            return {
+                roomName: r.roomNumber,
+                tenantName: r.tenantName || '',
+                phone: r.tenantPhone || '',
+                rentAmount: Number(r.rent) || 0,
+                isOccupied: r.status === 'occupied',
+                isPaid: r.status === 'occupied' && r.paymentStatus === 'paid',
+                floor: r.floor || '',
+                moveInDate: r.moveInDate || '',
+                notes: r.notes || '',
+                createdAt: r.createdAt || Date.now(),
+                updatedAt: serverTimestamp()
+            };
+        }
+        function docToRoom(id, d) {
+            return {
+                id,
+                roomNumber: d.roomName || '',
+                floor: d.floor || '',
+                rent: Number(d.rentAmount) || 0,
+                status: d.isOccupied ? 'occupied' : 'vacant',
+                tenantName: d.tenantName || '',
+                tenantPhone: d.phone || '',
+                moveInDate: d.moveInDate || '',
+                paymentStatus: d.isPaid ? 'paid' : 'unpaid',
+                notes: d.notes || '',
+                createdAt: d.createdAt || 0
+            };
+        }
+
+        // --- CLOUD SYNC BADGE ---
+        const syncState = { online: navigator.onLine, rooms: { cache: true, pending: false }, expenses: { cache: true, pending: false }, error: null };
+
+        function setBadge(kind, label) {
+            const badge = document.getElementById('cloudSyncBadge');
+            const dot = document.getElementById('cloudSyncDot');
+            const text = document.getElementById('cloudSyncText');
+            if (!badge || !dot || !text) return;
+            const base = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ';
+            if (kind === 'synced') {
+                badge.className = base + 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+            } else if (kind === 'error') {
+                badge.className = base + 'bg-rose-50 text-rose-700 border-rose-200';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+            } else {
+                badge.className = base + 'bg-amber-50 text-amber-700 border-amber-200';
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+            }
+            text.textContent = label;
+        }
+
+        function refreshBadge() {
+            if (syncState.error) { setBadge('error', syncState.error); return; }
+            const s = syncState;
+            const synced = s.online && !s.rooms.cache && !s.expenses.cache && !s.rooms.pending && !s.expenses.pending;
+            setBadge(synced ? 'synced' : 'offline', synced ? 'Cloud Synced' : 'Offline/Syncing');
+        }
+
+        window.addEventListener('online', () => { syncState.online = true; refreshBadge(); });
+        window.addEventListener('offline', () => { syncState.online = false; refreshBadge(); });
+
+        function resetSyncState() {
+            syncState.rooms = { cache: true, pending: false };
+            syncState.expenses = { cache: true, pending: false };
+            syncState.error = null;
+            refreshBadge();
+        }
+
+        function runWrite(promise, okMsg, errMsg) {
+            if (okMsg) showToast(okMsg);
+            promise.catch((err) => {
+                console.error(errMsg, err);
+                showToast(errMsg);
+            });
+        }
+
+        function updateAccountUI(user) {
+            const btnLabel = document.getElementById('accountBtnLabel');
+            const infoText = document.getElementById('currentUserInfoText');
+            const statusDesc = document.getElementById('accountStatusDesc');
+
+            if (!user) {
+                if (btnLabel) btnLabel.textContent = 'အကောင့်ဝင်ရန်';
+                if (infoText) infoText.textContent = 'လက်ရှိအကောင့်: မဝင်ရသေးပါ';
+                return;
+            }
+            if (isDemoMode) {
+                if (btnLabel) btnLabel.textContent = 'Demo Mode';
+                if (infoText) infoText.textContent = 'လက်ရှိအကောင့်: Demo Mode (Browser Local Storage)';
+                if (statusDesc) {
+                    statusDesc.className = 'text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 leading-relaxed';
+                    statusDesc.textContent = 'လက်ရှိတွင် Demo Mode ဖြင့် အလုပ်လုပ်နေပါသည်။ Script ထိပ်ရှိ firebaseConfig တွင် သင့် Firebase keys များ ထည့်ပါက Cloud Sync အသုံးပြုနိုင်ပါမည်။';
+                }
+            } else {
+                const displayIdentity = user.email || user.displayName || user.uid;
+                if (btnLabel) btnLabel.textContent = user.email ? user.email.split('@')[0] : 'စာရင်းကိုင်';
+                if (infoText) infoText.textContent = `လက်ရှိအကောင့်: ${displayIdentity}`;
+                if (statusDesc) {
+                    statusDesc.className = 'text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl p-3 leading-relaxed';
+                    statusDesc.textContent = 'သင့်အချက်အလက်များကို Cloud နှင့် ချိတ်ဆက်သိမ်းဆည်းထားပြီး မည်သည့်ဖုန်း/ကွန်ပျူတာမှမဆို ပြန်လည်ကြည့်ရှုနိုင်ပါသည်။';
+                }
+            }
+        }
+
+        // --- SCREEN SWITCHING (LOGIN <-> APP) ---
+        function showLoginScreen() {
+            document.getElementById('loginScreen')?.classList.remove('hidden');
+            document.getElementById('appContent')?.classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function showAppContent() {
+            document.getElementById('loginScreen')?.classList.add('hidden');
+            document.getElementById('appContent')?.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function setLoginError(msg) {
+            const el = document.getElementById('loginErrorText');
+            if (!el) return;
+            if (!msg) {
+                el.textContent = '';
+                el.classList.add('hidden');
+            } else {
+                el.textContent = msg;
+                el.classList.remove('hidden');
+            }
+        }
+
+        // --- REALTIME FIRESTORE LISTENERS ---
+        function attachFirestoreListeners() {
+            detachFirestoreListeners();
+            resetSyncState();
+            const opts = { includeMetadataChanges: true };
+
+            unsubscribeRooms = onSnapshot(userCol('rooms'), opts, (snapshot) => {
+                const list = [];
+                snapshot.forEach((d) => list.push(docToRoom(d.id, d.data())));
+                list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                rooms = list;
+                syncState.rooms = { cache: snapshot.metadata.fromCache, pending: snapshot.metadata.hasPendingWrites };
+                syncState.error = null;
+                refreshBadge();
+                renderAll();
+            }, (error) => {
+                console.error('Rooms snapshot error:', error);
+                syncState.error = 'Cloud ချိတ်ဆက်မှု အခက်အခဲရှိသည်';
+                refreshBadge();
+            });
+
+            unsubscribeExpenses = onSnapshot(userCol('expenses'), opts, (snapshot) => {
+                const list = [];
+                snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                expenses = list;
+                syncState.expenses = { cache: snapshot.metadata.fromCache, pending: snapshot.metadata.hasPendingWrites };
+                syncState.error = null;
+                refreshBadge();
+                renderAll();
+            }, (error) => {
+                console.error('Expenses snapshot error:', error);
+                syncState.error = 'Cloud ချိတ်ဆက်မှု အခက်အခဲရှိသည်';
+                refreshBadge();
+            });
+
+            unsubscribeSettings = onSnapshot(userDoc('settings', 'invoice'), (docSnap) => {
+                if (docSnap.exists() && !docSnap.metadata.hasPendingWrites) {
+                    invoiceSettings = { ...invoiceSettings, ...docSnap.data() };
+                    initInvoiceControls();
+                    renderInvoiceSection();
+                }
+            }, (error) => console.error('Settings snapshot error:', error));
+        }
+
+        function detachFirestoreListeners() {
+            [unsubscribeRooms, unsubscribeExpenses, unsubscribeSettings].forEach((u) => { if (typeof u === 'function') u(); });
+            unsubscribeRooms = unsubscribeExpenses = unsubscribeSettings = null;
+        }
+
+        // --- INITIALIZATION & AUTH BOOTSTRAP ---
+        async function bootstrapAuthAndApp() {
+            document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
+
+            if (configMissing) {
+                showLoginScreen();
+                document.getElementById('configWarningText')?.classList.remove('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            initInvoiceControls();
+            lucide.createIcons();
+            refreshBadge();
+
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                isDemoMode = false;
+                updateAccountUI(user);
+                if (user) {
+                    setLoginError('');
+                    showAppContent();
+                    attachFirestoreListeners();
+                    renderAll();
+                } else {
+                    detachFirestoreListeners();
+                    rooms = [];
+                    expenses = [];
+                    resetSyncState();
+                    showLoginScreen();
+                }
+            });
+        }
+        window.addEventListener('DOMContentLoaded', bootstrapAuthAndApp);
+
+        // --- DEMO MODE ENTRY (only available when firebaseConfig is placeholder) ---
+        function enterDemoMode() {
+            if (!configMissing) return;
+            isDemoMode = true;
+            currentUser = { uid: 'local-demo-preview', email: 'demo@local', isAnonymous: false };
+            loadDemoData();
+            initInvoiceControls();
+            updateAccountUI(currentUser);
+            setBadge('offline', 'Demo Mode (Local)');
+            showAppContent();
+            renderAll();
+            showToast('Demo Mode ဖြင့် ဝင်ရောက်ပြီးပါပြီ');
+        }
+
+        // --- AUTH MODAL & SIGN IN HANDLERS (SINGLE ACCOUNT) ---
+        function openAccountModal() {
+            updateAccountUI(currentUser);
+            document.getElementById('accountModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeAccountModal() { document.getElementById('accountModal').classList.add('hidden'); }
+
+        async function handleEmailLogin(event) {
+            event.preventDefault();
+            if (configMissing) {
+                setLoginError('firebaseConfig ကို အရင်ထည့်ပါ သို့မဟုတ် Demo ခလုတ်ကို နှိပ်ပါ');
+                return;
+            }
+            const email = document.getElementById('loginEmailInput').value.trim();
+            const password = document.getElementById('loginPasswordInput').value;
+            const btn = document.getElementById('loginSubmitBtn');
+            if (!email || !password) return;
+
+            setLoginError('');
+            btn.disabled = true;
+            btn.textContent = 'ဝင်ရောက်နေပါသည်...';
+
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                document.getElementById('loginPasswordInput').value = '';
+                showToast('အကောင့်ဝင်ရောက်မှု အောင်မြင်ပါသည်');
+            } catch (err) {
+                console.error('Email login error:', err);
+                setLoginError('အီးမေးလ် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'အကောင့်ဝင်မည်';
+            }
+        }
+
+        async function handleGoogleSignIn() {
+            if (configMissing) {
+                setLoginError('firebaseConfig ကို အရင်ထည့်ပါ သို့မဟုတ် Demo ခလုတ်ကို နှိပ်ပါ');
+                return;
+            }
+            setLoginError('');
+            const provider = new GoogleAuthProvider();
+            try {
+                await signInWithPopup(auth, provider);
+                showToast('Google အကောင့်ဖြင့် အောင်မြင်စွာ ဝင်ရောက်ပြီးပါပြီ');
+            } catch (err) {
+                console.error('Google Sign-In error:', err);
+                setLoginError('Google အကောင့် ဝင်ရောက်မှု မအောင်မြင်ပါ - Email/Password ဖြင့် စမ်းကြည့်ပါ');
+            }
+        }
+
+        async function handleSignOutAccount() {
+            if (configMissing) {
+                isDemoMode = false;
+                currentUser = null;
+                closeAccountModal();
+                showLoginScreen();
+                showToast('Demo Mode မှ ထွက်လိုက်ပါပြီ');
+                return;
+            }
+            try {
+                await signOut(auth);
+                closeAccountModal();
+                showToast('အကောင့်မှ ထွက်လိုက်ပါပြီ');
+            } catch (err) {
+                console.error('Sign out error:', err);
+                showToast('အကောင့်ထွက်ရာတွင် အမှားအယွင်းရှိပါသည်');
+            }
+        }
+
+        function initInvoiceControls() {
+            document.getElementById('invoiceMonthInput').value = invoiceSettings.reportMonth || new Date().toISOString().slice(0, 7);
+            document.getElementById('invoiceBuildingInput').value = invoiceSettings.buildingName || '';
+            document.getElementById('invoiceManagerInput').value = invoiceSettings.managerName || '';
+        }
+
+        function saveInvoiceSettings() {
+            invoiceSettings.reportMonth = document.getElementById('invoiceMonthInput').value;
+            invoiceSettings.buildingName = document.getElementById('invoiceBuildingInput').value;
+            invoiceSettings.managerName = document.getElementById('invoiceManagerInput').value;
+            if (configMissing) { saveDemoData(); return; }
+            if (!currentUser) return;
+            runWrite(setDoc(userDoc('settings', 'invoice'), invoiceSettings, { merge: true }), null, 'ဆက်တင် သိမ်းဆည်းမှု မအောင်မြင်ပါ');
+        }
+
+        // --- FORMATTING HELPERS ---
+        function formatMMK(amount) {
+            const num = Number(amount) || 0;
+            return num.toLocaleString('en-US') + ' ကျပ်';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => { toast.classList.add('translate-y-20', 'opacity-0'); }, 3000);
+        }
+
+        // --- RENDERING & CALCULATIONS ---
+        function renderAll() {
+            updateDashboardKPIs();
+            renderRooms();
+            renderFinanceSection();
+            renderInvoiceSection();
+            lucide.createIcons();
+        }
+
+        function updateDashboardKPIs() {
+            const total = rooms.length;
+            const vacant = rooms.filter(r => r.status === 'vacant').length;
+            const occupied = rooms.filter(r => r.status === 'occupied').length;
+            const occupancyRate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+
+            const occupiedRoomsList = rooms.filter(r => r.status === 'occupied');
+            const expectedRent = occupiedRoomsList.reduce((sum, r) => sum + Number(r.rent || 0), 0);
+            const collectedRent = occupiedRoomsList
+                .filter(r => r.paymentStatus === 'paid')
+                .reduce((sum, r) => sum + Number(r.rent || 0), 0);
+            const pendingRent = expectedRent - collectedRent;
+            const collectionPct = expectedRent > 0 ? Math.round((collectedRent / expectedRent) * 100) : 0;
+
+            const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+            const netProfit = collectedRent - totalExpenses;
+
+            document.getElementById('kpiTotalRooms').textContent = total;
+            document.getElementById('kpiVacantRooms').textContent = vacant;
+            document.getElementById('kpiOccupiedRooms').textContent = occupied;
+            document.getElementById('kpiOccupancyRate').textContent = `${occupancyRate}% ပြည့်`;
+            document.getElementById('kpiNetProfit').textContent = formatMMK(netProfit);
+
+            const netEl = document.getElementById('kpiNetProfit');
+            if (netProfit < 0) {
+                netEl.classList.remove('text-slate-900');
+                netEl.classList.add('text-rose-600');
+            } else {
+                netEl.classList.remove('text-rose-600');
+                netEl.classList.add('text-slate-900');
+            }
+
+            document.getElementById('kpiExpectedRent').textContent = formatMMK(expectedRent);
+            document.getElementById('kpiCollectedRent').textContent = formatMMK(collectedRent);
+            document.getElementById('kpiPendingRent').textContent = formatMMK(pendingRent);
+            document.getElementById('kpiCollectionPercent').textContent = `${collectionPct}% ကောက်ခံပြီး`;
+            document.getElementById('kpiCollectedProgress').style.width = `${collectionPct}%`;
+
+            const unpaidCount = occupiedRoomsList.filter(r => r.paymentStatus !== 'paid').length;
+            document.getElementById('countAll').textContent = total;
+            document.getElementById('countVacant').textContent = vacant;
+            document.getElementById('countOccupied').textContent = occupied;
+            document.getElementById('countUnpaid').textContent = unpaidCount;
+        }
+
+        function setFilter(filterType) {
+            currentFilter = filterType;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.filter === filterType) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+                    btn.classList.add('bg-indigo-600', 'text-white');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('bg-slate-100', 'text-slate-700', 'hover:bg-slate-200');
+                }
+            });
+            renderRooms();
+        }
+
+        function renderRooms() {
+            const grid = document.getElementById('roomsGrid');
+            const emptyState = document.getElementById('emptyRoomsState');
+            const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            const filtered = rooms.filter(room => {
+                if (currentFilter === 'vacant' && room.status !== 'vacant') return false;
+                if (currentFilter === 'occupied' && room.status !== 'occupied') return false;
+                if (currentFilter === 'unpaid' && (room.status !== 'occupied' || room.paymentStatus === 'paid')) return false;
+
+                if (searchQuery) {
+                    const matchNumber = (room.roomNumber || '').toLowerCase().includes(searchQuery);
+                    const matchTenant = (room.tenantName || '').toLowerCase().includes(searchQuery);
+                    const matchFloor = (room.floor || '').toLowerCase().includes(searchQuery);
+                    return matchNumber || matchTenant || matchFloor;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(room => {
+                const isVacant = room.status === 'vacant';
+                const isPaid = room.paymentStatus === 'paid';
+                const cleanPhone = (room.tenantPhone || '').replace(/[^\d+]/g, '');
+
+                const cardBorder = isVacant
+                    ? 'border-emerald-200 bg-white'
+                    : (isPaid ? 'border-slate-200 bg-white' : 'border-rose-200 bg-rose-50/25');
+
+                const statusBadge = isVacant
+                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 shrink-0">
+                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> လွတ်နေသည်
+                       </span>`
+                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800 shrink-0">
+                         <span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> ငှားထားသည်
+                       </span>`;
+
+                const paymentBtn = !isVacant
+                    ? (isPaid
+                        ? `<button onclick="togglePaymentStatus('${room.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer" title="နှိပ်၍ အခြေအနေပြောင်းရန်">
+                             <i data-lucide="check-circle-2" class="w-4 h-4"></i> ပေးချေပြီး
+                           </button>`
+                        : `<button onclick="togglePaymentStatus('${room.id}')" class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 shadow-xs transition cursor-pointer" title="နှိပ်၍ ငွေရှင်းပြီးကြောင်း မှတ်ရန်">
+                             <i data-lucide="clock" class="w-4 h-4"></i> မပေးရသေး
+                           </button>`)
+                    : `<span class="flex-1 inline-flex items-center gap-1.5 text-xs text-emerald-700 font-semibold">
+                         <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> အငှားတင်နိုင်သည်
+                       </span>`;
+
+                return `
+                <div class="rounded-2xl border ${cardBorder} shadow-xs hover:shadow-md transition p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">${escapeHTML(room.roomNumber)}</h3>
+                                <p class="text-xs text-slate-500">${escapeHTML(room.floor || 'အထပ် မသတ်မှတ်ရသေး')}</p>
+                            </div>
+                            ${statusBadge}
+                        </div>
+
+                        <div class="mt-3 pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                            <span class="text-xs text-slate-500">တစ်လငှားရမ်းခ</span>
+                            <span class="text-base font-extrabold text-slate-900 num-font">${formatMMK(room.rent)}</span>
+                        </div>
+
+                        <div class="mt-3 bg-slate-50/90 rounded-xl p-3 space-y-2 text-xs">
+                            ${isVacant ? `
+                                <div class="flex items-center gap-2 text-emerald-700 py-1">
+                                    <i data-lucide="door-open" class="w-4 h-4 shrink-0"></i>
+                                    <span>လက်ရှိတွင် ငှားရမ်းသူ မရှိသေးပါ။</span>
+                                </div>
+                            ` : `
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-500 flex items-center gap-1.5 shrink-0"><i data-lucide="user" class="w-3.5 h-3.5"></i> ငှားရမ်းသူ</span>
+                                    <span class="font-bold text-slate-800 truncate">${escapeHTML(room.tenantName || '-')}</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-500 flex items-center gap-1.5 shrink-0"><i data-lucide="phone" class="w-3.5 h-3.5"></i> ဖုန်း</span>
+                                    ${cleanPhone ? `
+                                        <a href="tel:${escapeHTML(cleanPhone)}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-semibold num-font transition">
+                                            <i data-lucide="phone-call" class="w-3 h-3"></i>
+                                            ${escapeHTML(room.tenantPhone)}
+                                        </a>
+                                    ` : `<span class="text-slate-400">-</span>`}
+                                </div>
+                                ${room.moveInDate ? `
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-500 flex items-center gap-1.5 shrink-0"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> စငှားရက်</span>
+                                    <span class="text-slate-700 num-font">${escapeHTML(room.moveInDate)}</span>
+                                </div>` : ''}
+                            `}
+                        </div>
+
+                        ${room.notes ? `
+                        <p class="mt-2.5 text-xs text-slate-500 italic line-clamp-2">
+                            မှတ်စု: ${escapeHTML(room.notes)}
+                        </p>` : ''}
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        ${paymentBtn}
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openRoomModal('${room.id}')" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-xl transition cursor-pointer" title="ပြင်ဆင်ရန်">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="confirmDeleteRoom('${room.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer" title="ဖျက်ရန်">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderFinanceSection() {
+            const occupiedRoomsList = rooms.filter(r => r.status === 'occupied');
+            const expectedIncome = occupiedRoomsList.reduce((sum, r) => sum + Number(r.rent || 0), 0);
+            const collectedIncome = occupiedRoomsList
+                .filter(r => r.paymentStatus === 'paid')
+                .reduce((sum, r) => sum + Number(r.rent || 0), 0);
+            const pendingIncome = expectedIncome - collectedIncome;
+            const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+            const netProfit = collectedIncome - totalExpenses;
+
+            document.getElementById('finExpectedIncome').textContent = formatMMK(expectedIncome);
+            document.getElementById('finCollectedIncome').textContent = formatMMK(collectedIncome);
+            document.getElementById('finPendingIncome').textContent = formatMMK(pendingIncome);
+            document.getElementById('finTotalExpenses').textContent = formatMMK(totalExpenses);
+            document.getElementById('finNetProfit').textContent = formatMMK(netProfit);
+
+            document.getElementById('expenseCountBadge').textContent = `${expenses.length} ခု`;
+            const expBody = document.getElementById('expenseTableBody');
+
+            if (expenses.length === 0) {
+                expBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-8 text-center text-slate-400 text-sm">
+                            အသုံးစရိတ် စာရင်း မရှိသေးပါ
+                        </td>
+                    </tr>`;
+            } else {
+                expBody.innerHTML = expenses.map(exp => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-slate-600 num-font whitespace-nowrap text-xs">${escapeHTML(exp.date)}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${escapeHTML(exp.title)}</td>
+                        <td class="py-3 px-4 text-right font-bold text-amber-700 num-font whitespace-nowrap">${formatMMK(exp.amount)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="ဖျက်ရန်">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            const finRoomBody = document.getElementById('financeRoomTableBody');
+            if (occupiedRoomsList.length === 0) {
+                finRoomBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-8 text-center text-slate-400 text-sm">
+                            ငှားရမ်းထားသော အခန်း မရှိသေးပါ
+                        </td>
+                    </tr>`;
+            } else {
+                finRoomBody.innerHTML = occupiedRoomsList.map(room => {
+                    const isPaid = room.paymentStatus === 'paid';
+                    return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-semibold text-slate-900">${escapeHTML(room.roomNumber)}</td>
+                        <td class="py-3 px-4 text-slate-700">${escapeHTML(room.tenantName || '-')}</td>
+                        <td class="py-3 px-4 text-right font-medium text-slate-800 num-font whitespace-nowrap">${formatMMK(room.rent)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="togglePaymentStatus('${room.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+                                isPaid
+                                ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
+                                : 'bg-rose-600 text-white hover:bg-rose-700'
+                            }">
+                                ${isPaid ? 'ပေးချေပြီး' : 'မပေးရသေး'}
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        function renderInvoiceSection() {
+            const reportMonthVal = document.getElementById('invoiceMonthInput').value || new Date().toISOString().slice(0, 7);
+            const buildingVal = document.getElementById('invoiceBuildingInput').value.trim();
+            const managerVal = document.getElementById('invoiceManagerInput').value.trim();
+
+            document.getElementById('invBuildingDisplay').textContent = buildingVal || 'တိုက်ခန်းအငှား စီမံခန့်ခွဲမှု';
+            document.getElementById('invRefNumber').textContent = `INV-${reportMonthVal}`;
+            document.getElementById('invReportMonthDisplay').textContent = formatMonthLabel(reportMonthVal);
+            document.getElementById('invGeneratedDate').textContent = new Date().toLocaleDateString('en-GB', {
+                day: '2-digit', month: 'short', year: 'numeric'
+            });
+            document.getElementById('invManagerSignName').textContent = managerVal || 'တာဝန်ခံ / မန်နေဂျာ';
+
+            const totalRoomsCount = rooms.length;
+            const occupiedRoomsList = rooms.filter(r => r.status === 'occupied');
+            const vacantRoomsCount = totalRoomsCount - occupiedRoomsList.length;
+
+            const expectedIncome = occupiedRoomsList.reduce((sum, r) => sum + Number(r.rent || 0), 0);
+            const collectedIncome = occupiedRoomsList
+                .filter(r => r.paymentStatus === 'paid')
+                .reduce((sum, r) => sum + Number(r.rent || 0), 0);
+            const pendingIncome = expectedIncome - collectedIncome;
+            const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+            const netHandover = collectedIncome - totalExpenses;
+
+            document.getElementById('invSumExpected').textContent = formatMMK(expectedIncome);
+            document.getElementById('invSumCollected').textContent = formatMMK(collectedIncome);
+            document.getElementById('invSumPending').textContent = formatMMK(pendingIncome);
+            document.getElementById('invSumExpenses').textContent = formatMMK(totalExpenses);
+            document.getElementById('invSumNet').textContent = formatMMK(netHandover);
+
+            document.getElementById('invRoomSummaryBadge').textContent = `စုစုပေါင်း ${totalRoomsCount} ခန်း (ငှားပြီး ${occupiedRoomsList.length} / လွတ် ${vacantRoomsCount})`;
+
+            const invRoomBody = document.getElementById('invoiceRoomsTableBody');
+            if (rooms.length === 0) {
+                invRoomBody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-6 text-center text-slate-400">အခန်းစာရင်း မရှိသေးပါ</td>
+                    </tr>`;
+            } else {
+                invRoomBody.innerHTML = rooms.map((room, index) => {
+                    const isVacant = room.status === 'vacant';
+                    const isPaid = room.paymentStatus === 'paid';
+
+                    const statusText = isVacant
+                        ? `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">လွတ်နေသည်</span>`
+                        : `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700">ငှားထားသည်</span>`;
+
+                    const paymentText = isVacant
+                        ? `<span class="text-slate-400 text-xs">-</span>`
+                        : (isPaid
+                            ? `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800">ပေးချေပြီး</span>`
+                            : `<span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-800">မပေးရသေး</span>`);
+
+                    return `
+                    <tr class="${isVacant ? 'bg-slate-50/40' : 'bg-white'}">
+                        <td class="py-2.5 px-3 text-center text-slate-500 num-font">${index + 1}</td>
+                        <td class="py-2.5 px-3">
+                            <div class="font-bold text-slate-900">${escapeHTML(room.roomNumber)}</div>
+                            ${room.floor ? `<div class="text-[11px] text-slate-500">${escapeHTML(room.floor)}</div>` : ''}
+                        </td>
+                        <td class="py-2.5 px-3 font-medium text-slate-800">
+                            ${isVacant ? '<span class="text-slate-400 italic">ငှားရမ်းသူမရှိ</span>' : escapeHTML(room.tenantName || '-')}
+                        </td>
+                        <td class="py-2.5 px-3 text-slate-700 num-font whitespace-nowrap">
+                            ${isVacant ? '-' : escapeHTML(room.tenantPhone || '-')}
+                        </td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusText}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-slate-800 num-font whitespace-nowrap">${formatMMK(room.rent)}</td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">${paymentText}</td>
+                    </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('invTableCollectedTotal').textContent = formatMMK(collectedIncome);
+
+            const invExpBody = document.getElementById('invoiceExpensesTableBody');
+            if (expenses.length === 0) {
+                invExpBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="py-4 text-center text-slate-400">ယခုလ အသုံးစရိတ် မရှိပါ</td>
+                    </tr>`;
+            } else {
+                invExpBody.innerHTML = expenses.map((exp, idx) => `
+                    <tr>
+                        <td class="py-2 px-3 text-center text-slate-500 num-font">${idx + 1}</td>
+                        <td class="py-2 px-3 text-slate-600 num-font whitespace-nowrap">${escapeHTML(exp.date)}</td>
+                        <td class="py-2 px-3 text-slate-800">${escapeHTML(exp.title)}</td>
+                        <td class="py-2 px-3 text-right font-medium text-slate-800 num-font whitespace-nowrap">${formatMMK(exp.amount)}</td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('invTableExpenseTotal').textContent = formatMMK(totalExpenses);
+            document.getElementById('invCalcCollected').textContent = formatMMK(collectedIncome);
+            document.getElementById('invCalcExpense').textContent = `- ${formatMMK(totalExpenses)}`;
+            document.getElementById('invCalcNetTotal').textContent = formatMMK(netHandover);
+            document.getElementById('invCalcUnpaidNote').textContent = formatMMK(pendingIncome);
+        }
+
+        function formatMonthLabel(yyyyMm) {
+            if (!yyyyMm || !yyyyMm.includes('-')) return yyyyMm;
+            const [year, month] = yyyyMm.split('-');
+            const monthNames = [
+                'ဇန်နဝါရီ (Jan)', 'ဖေဖော်ဝါရီ (Feb)', 'မတ် (Mar)', 'ဧပြီ (Apr)',
+                'မေ (May)', 'ဇွန် (Jun)', 'ဇူလိုင် (Jul)', 'ဩဂုတ် (Aug)',
+                'စက်တင်ဘာ (Sep)', 'အောက်တိုဘာ (Oct)', 'နိုဝင်ဘာ (Nov)', 'ဒီဇင်ဘာ (Dec)'
+            ];
+            const mIdx = parseInt(month, 10) - 1;
+            return `${year} ခုနှစ်၊ ${monthNames[mIdx] || month}`;
+        }
+
+        // --- TAB SWITCHING (Desktop + Mobile Bottom Nav) ---
+        function switchTab(tabName) {
+            const sections = {
+                rooms: document.getElementById('roomsSection'),
+                finance: document.getElementById('financeSection'),
+                invoice: document.getElementById('invoiceSection')
+            };
+            const desktopBtns = {
+                rooms: document.getElementById('tabRoomsBtn'),
+                finance: document.getElementById('tabFinanceBtn'),
+                invoice: document.getElementById('tabInvoiceBtn')
+            };
+            const mobileBtns = {
+                rooms: document.getElementById('mobTabRoomsBtn'),
+                finance: document.getElementById('mobTabFinanceBtn'),
+                invoice: document.getElementById('mobTabInvoiceBtn')
+            };
+
+            const deskActive = 'px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-xs flex items-center gap-2 transition cursor-pointer';
+            const deskInactive = 'px-5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 flex items-center gap-2 transition cursor-pointer';
+
+            const mobActive = 'flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 transition cursor-pointer';
+            const mobInactive = 'flex-1 flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-slate-500 hover:text-slate-700 transition cursor-pointer';
+
+            ['rooms', 'finance', 'invoice'].forEach(key => {
+                sections[key].classList.toggle('hidden', key !== tabName);
+                if (desktopBtns[key]) desktopBtns[key].className = key === tabName ? deskActive : deskInactive;
+                if (mobileBtns[key]) mobileBtns[key].className = key === tabName ? mobActive : mobInactive;
+            });
+
+            if (tabName === 'finance') renderFinanceSection();
+            if (tabName === 'invoice') renderInvoiceSection();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- ROOM MODAL ---
+        function toggleTenantFields() {
+            const occupied = document.getElementById('roomStatus').value === 'occupied';
+            document.getElementById('tenantFieldsContainer').classList.toggle('hidden', !occupied);
+            document.getElementById('tenantName').required = occupied;
+        }
+
+        function openRoomModal(roomId) {
+            const form = document.getElementById('roomForm');
+            form.reset();
+            document.getElementById('roomId').value = '';
+            document.getElementById('modalTitle').textContent = 'အခန်းအသစ် ထည့်သွင်းရန်';
+
+            const room = roomId ? rooms.find(r => r.id === roomId) : null;
+            if (room) {
+                document.getElementById('modalTitle').textContent = 'အခန်းအချက်အလက် ပြင်ဆင်ရန်';
+                document.getElementById('roomId').value = room.id;
+                document.getElementById('roomNumber').value = room.roomNumber || '';
+                document.getElementById('roomFloor').value = room.floor || '';
+                document.getElementById('roomRent').value = room.rent || 0;
+                document.getElementById('roomStatus').value = room.status || 'vacant';
+                document.getElementById('tenantName').value = room.tenantName || '';
+                document.getElementById('tenantPhone').value = room.tenantPhone || '';
+                document.getElementById('moveInDate').value = room.moveInDate || '';
+                document.getElementById('paymentStatus').value = room.paymentStatus || 'unpaid';
+                document.getElementById('roomNotes').value = room.notes || '';
+            }
+            toggleTenantFields();
+            document.getElementById('roomModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeRoomModal() {
+            document.getElementById('roomModal').classList.add('hidden');
+        }
+
+        // --- ROOM OPERATIONS ---
+        function handleSaveRoom(event) {
+            event.preventDefault();
+            if (!currentUser && !configMissing) {
+                showToast('Cloud Database ချိတ်ဆက်နေဆဲ ဖြစ်ပါသည် ခဏစောင့်ပါ');
+                return;
+            }
+
+            const id = document.getElementById('roomId').value;
+            const status = document.getElementById('roomStatus').value;
+            const existingRoom = id ? rooms.find(r => r.id === id) : null;
+            const docId = id || 'r_' + Date.now();
+
+            const room = {
+                roomNumber: document.getElementById('roomNumber').value.trim(),
+                floor: document.getElementById('roomFloor').value.trim(),
+                rent: Number(document.getElementById('roomRent').value) || 0,
+                status,
+                tenantName: status === 'occupied' ? document.getElementById('tenantName').value.trim() : '',
+                tenantPhone: status === 'occupied' ? document.getElementById('tenantPhone').value.trim() : '',
+                moveInDate: status === 'occupied' ? document.getElementById('moveInDate').value : '',
+                paymentStatus: status === 'occupied' ? document.getElementById('paymentStatus').value : 'unpaid',
+                notes: document.getElementById('roomNotes').value.trim(),
+                createdAt: existingRoom?.createdAt || Date.now()
+            };
+
+            closeRoomModal();
+
+            if (configMissing) {
+                if (id) {
+                    rooms = rooms.map(r => r.id === id ? { id: docId, ...room } : r);
+                } else {
+                    rooms.push({ id: docId, ...room });
+                }
+                saveDemoData();
+                showToast(id ? 'အခန်းအချက်အလက် ပြင်ဆင်ပြီးပါပြီ' : 'အခန်းအသစ် သိမ်းဆည်းပြီးပါပြီ');
+                return;
+            }
+
+            runWrite(
+                setDoc(userDoc('rooms', docId), roomToDoc(room)),
+                id ? 'အခန်းအချက်အလက် ပြင်ဆင်ပြီးပါပြီ' : 'အခန်းအသစ် သိမ်းဆည်းပြီးပါပြီ',
+                'Cloud သို့ သိမ်းဆည်းရာတွင် အမှားအယွင်းရှိပါသည်'
+            );
+        }
+
+        function togglePaymentStatus(roomId) {
+            if (!currentUser && !configMissing) return;
+            const room = rooms.find(r => r.id === roomId);
+            if (!room || room.status !== 'occupied') return;
+
+            const nowPaid = room.paymentStatus !== 'paid';
+
+            if (configMissing) {
+                room.paymentStatus = nowPaid ? 'paid' : 'unpaid';
+                saveDemoData();
+                showToast(nowPaid ? `${room.roomNumber} ငွေပေးချေပြီးကြောင်း မှတ်သားပြီးပါပြီ` : `${room.roomNumber} ငွေမပေးရသေးဟု ပြောင်းလဲပြီးပါပြီ`);
+                return;
+            }
+
+            runWrite(
+                updateDoc(userDoc('rooms', roomId), { isPaid: nowPaid, updatedAt: serverTimestamp() }),
+                nowPaid ? `${room.roomNumber} ငွေပေးချေပြီးကြောင်း မှတ်သားပြီးပါပြီ` : `${room.roomNumber} ငွေမပေးရသေးဟု ပြောင်းလဲပြီးပါပြီ`,
+                'ငွေပေးချေမှု ပြောင်းလဲရာတွင် အမှားအယွင်းရှိပါသည်'
+            );
+        }
+
+        function confirmDeleteRoom(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room || (!currentUser && !configMissing)) return;
+
+            openConfirmModal(
+                'အခန်းဖျက်ရန် အတည်ပြုပါ',
+                `"${room.roomNumber}" ကို စာရင်းထဲမှ အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?`,
+                () => {
+                    if (configMissing) {
+                        rooms = rooms.filter(r => r.id !== roomId);
+                        saveDemoData();
+                        showToast('အခန်းကို ဖျက်လိုက်ပါပြီ');
+                        return;
+                    }
+                    runWrite(deleteDoc(userDoc('rooms', roomId)), 'အခန်းကို Cloud မှ ဖျက်လိုက်ပါပြီ', 'အခန်းဖျက်ရာတွင် အမှားအယွင်းရှိပါသည်');
+                },
+                true
+            );
+        }
+
+        // --- EXPENSE OPERATIONS ---
+        function handleAddExpense(event) {
+            event.preventDefault();
+            if (!currentUser && !configMissing) {
+                showToast('Cloud Database ချိတ်ဆက်နေဆဲ ဖြစ်ပါသည်');
+                return;
+            }
+            const title = document.getElementById('expTitle').value.trim();
+            const amount = Number(document.getElementById('expAmount').value) || 0;
+            const date = document.getElementById('expDate').value;
+            if (!title || amount <= 0) return;
+
+            document.getElementById('expTitle').value = '';
+            document.getElementById('expAmount').value = '';
+
+            if (configMissing) {
+                expenses.unshift({ id: 'e_' + Date.now(), title, amount, category: 'general', date, createdAt: Date.now() });
+                saveDemoData();
+                showToast('အသုံးစရိတ် သိမ်းဆည်းပြီးပါပြီ');
+                return;
+            }
+
+            runWrite(
+                setDoc(userDoc('expenses', 'e_' + Date.now()), {
+                    title, amount, category: 'general', date, createdAt: Date.now()
+                }),
+                'အသုံးစရိတ် သိမ်းဆည်းပြီးပါပြီ',
+                'အသုံးစရိတ် သိမ်းဆည်းရာတွင် အမှားအယွင်းရှိပါသည်'
+            );
+        }
+
+        function deleteExpense(expId) {
+            if (!currentUser && !configMissing) return;
+            if (configMissing) {
+                expenses = expenses.filter(e => e.id !== expId);
+                saveDemoData();
+                showToast('အသုံးစရိတ် မှတ်တမ်းကို ဖျက်လိုက်ပါပြီ');
+                return;
+            }
+            runWrite(deleteDoc(userDoc('expenses', expId)), 'အသုံးစရိတ် မှတ်တမ်းကို ဖျက်လိုက်ပါပြီ', 'အသုံးစရိတ် ဖျက်ရာတွင် အမှားအယွင်းရှိပါသည်');
+        }
+
+        // --- NEW MONTH RESET ---
+        function openResetConfirmModal() {
+            if (!currentUser && !configMissing) return;
+            openConfirmModal(
+                'လသစ်အတွက် ငွေစာရင်း ပြန်စရန်',
+                'ငှားရမ်းထားသော အခန်းအားလုံး၏ ငွေပေးချေမှုကို "မပေးရသေး" သို့ ပြန်ပြောင်းပေးပါမည်။ (အခန်းစာရင်းနှင့် ငှားရမ်းသူ အချက်အလက်များ ပျက်မသွားပါ)',
+                () => {
+                    if (configMissing) {
+                        rooms = rooms.map(r => r.status === 'occupied' ? { ...r, paymentStatus: 'unpaid' } : r);
+                        saveDemoData();
+                        showToast('လသစ်အတွက် ငွေစာရင်း ပြန်လည်စတင်ပြီးပါပြီ');
+                        return;
+                    }
+                    const occupied = rooms.filter(r => r.status === 'occupied');
+                    runWrite(
+                        Promise.all(occupied.map(r => updateDoc(userDoc('rooms', r.id), { isPaid: false, updatedAt: serverTimestamp() }))),
+                        'လသစ်အတွက် ငွေစာရင်း ပြန်လည်စတင်ပြီးပါပြီ',
+                        'လသစ်စာရင်း ပြန်စရာတွင် အမှားအယွင်းရှိပါသည်'
+                    );
+                },
+                false
+            );
+        }
+
+        // --- CONFIRMATION DIALOG HELPERS ---
+        function openConfirmModal(title, message, onConfirm, isDanger = false) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            const actionBtn = document.getElementById('confirmActionBtn');
+            const iconBox = document.getElementById('confirmIconBox');
+
+            if (isDanger) {
+                actionBtn.className = 'px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer';
+                iconBox.className = 'p-2.5 bg-rose-100 text-rose-600 rounded-full shrink-0';
+            } else {
+                actionBtn.className = 'px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer';
+                iconBox.className = 'p-2.5 bg-amber-100 text-amber-600 rounded-full shrink-0';
+            }
+
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        // --- LOCAL JSON BACKUP ---
+        function exportData() {
+            const backup = { exportedAt: new Date().toISOString(), rooms, expenses };
+            const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `apartment_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup ဖိုင်ကို ဒေါင်းလုဒ်ဆွဲပြီးပါပြီ');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!currentUser && !configMissing) { showToast('Cloud ချိတ်ဆက်နေဆဲ ဖြစ်ပါသည်'); event.target.value = ''; return; }
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.rooms)) { showToast('ဖိုင်ပုံစံ မှားယွင်းနေပါသည်'); return; }
+
+                    if (configMissing) {
+                        rooms = parsed.rooms.map((r, idx) => {
+                            const rId = r.id || `r_${Date.now()}_${idx}`;
+                            return r.roomName !== undefined ? docToRoom(rId, r) : { id: rId, ...r };
+                        });
+                        expenses = (Array.isArray(parsed.expenses) ? parsed.expenses : []).map((ex, idx) => ({
+                            id: ex.id || `e_${Date.now()}_${idx}`,
+                            title: ex.title || '', amount: Number(ex.amount) || 0,
+                            category: ex.category || 'general', date: ex.date || '',
+                            createdAt: ex.createdAt || (Date.now() + idx)
+                        }));
+                        saveDemoData();
+                        showToast('Backup အချက်အလက်များ ပြန်တင်ပြီးပါပြီ');
+                        event.target.value = '';
+                        return;
+                    }
+
+                    const ops = [];
+                    parsed.rooms.forEach((r, idx) => {
+                        const rId = r.id || `r_${Date.now()}_${idx}`;
+                        const room = r.roomName !== undefined ? docToRoom(rId, r) : r;
+                        room.createdAt = room.createdAt || (Date.now() + idx);
+                        ops.push(setDoc(userDoc('rooms', rId), roomToDoc(room)));
+                    });
+                    (Array.isArray(parsed.expenses) ? parsed.expenses : []).forEach((ex, idx) => {
+                        const eId = ex.id || `e_${Date.now()}_${idx}`;
+                        const { id, ...rest } = ex;
+                        ops.push(setDoc(userDoc('expenses', eId), {
+                            title: rest.title || '', amount: Number(rest.amount) || 0,
+                            category: rest.category || 'general', date: rest.date || '',
+                            createdAt: rest.createdAt || (Date.now() + idx)
+                        }));
+                    });
+                    runWrite(Promise.all(ops), 'Backup အချက်အလက်များ Cloud Database သို့ ပြန်တင်ပြီးပါပြီ', 'Backup တင်မှု မအောင်မြင်ပါ');
+                } catch (err) {
+                    console.error('Import error:', err);
+                    showToast('ဖိုင်ဖတ်ရှုရာတွင် အမှားအယွင်းရှိပါသည်');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        Object.assign(window, {
+            enterDemoMode, handleEmailLogin, handleGoogleSignIn, handleSignOutAccount,
+            openAccountModal, closeAccountModal, saveInvoiceSettings, renderInvoiceSection,
+            renderRooms, setFilter, switchTab, openRoomModal, closeRoomModal,
+            toggleTenantFields, handleSaveRoom, togglePaymentStatus, confirmDeleteRoom,
+            handleAddExpense, deleteExpense, openResetConfirmModal, closeConfirmModal,
+            exportData, importData
+        });
+    </script>
+</body>
+</html>
